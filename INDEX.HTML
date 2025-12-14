@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mohamed ridhaa - Graphic Designer</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Three.js & GSAP CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        /* === متغيرات التصميم (سهل التعديل) === */
+        :root {
+            --primary-color: #f0f; /* اللون الرئيسي (يمكنك تغييره) */
+            --bg-color: #0a0a0a;
+            --text-color: #ffffff;
+            --subtle-text-color: #b0b0b0;
+        }
+
+        /* === إعدادات عامة === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cairo', 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* === المؤشر المخصص === */
+        .custom-cursor {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--primary-color);
+            border-radius: 50%;
+            position: fixed;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: all 0.1s ease;
+            z-index: 9999;
+            mix-blend-mode: difference;
+        }
+        .custom-cursor.hover {
+            transform: translate(-50%, -50%) scale(2);
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* === خلفية Three.js === */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* === الحاوية الرئيسية === */
+        .main-container {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        /* === تصميم المحتوى === */
+        .hero-content {
+            max-width: 900px;
+        }
+
+        .hero-title {
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 700;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            overflow: hidden; /* لإخفاء النص قبل الحركة */
+            /* === الإصلاح هنا: فرض الاتجاه من اليسار لليمين === */
+            direction: ltr;
+            unicode-bidi: bidi-override;
+        }
+
+        .hero-title span {
+            display: inline-block;
+            transform: translateY(100%); /* إخفاء النص للأسفل */
+        }
+
+        .hero-tagline {
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            font-weight: 400;
+            color: var(--subtle-text-color);
+            margin-bottom: 30px;
+            opacity: 0; /* مخفي في البداية */
+        }
+
+        .hero-bio {
+            font-size: 1.1rem;
+            color: var(--subtle-text-color);
+            margin-bottom: 50px;
+            opacity: 0; /* مخفي في البداية */
+        }
+
+        /* === الروابط الاجتماعية === */
+        .social-links {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            opacity: 0; /* مخفي في البداية */
+        }
+
+        .social-link {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .social-link:hover {
+            background: var(--primary-color);
+            transform: translateY(-5px) scale(1.05);
+            border-color: var(--primary-color);
+        }
+
+        /* === زر الموسيقى === */
+        .music-btn {
+            position: fixed;
+            bottom: 40px;
+            right: 40px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--text-color);
+            font-size: 1.5rem;
+            cursor: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+        .music-btn.playing {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(240, 0, 255, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(240, 0, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(240, 0, 255, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- المؤشر المخصص -->
+    <div class="custom-cursor"></div>
+
+    <!-- حاوية خلفية الـ 3D -->
+    <div id="canvas-container"></div>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="main-container">
+        <div class="hero-content">
+            <h1 class="hero-title">
+                <!-- === ضع اسمك هنا === -->
+                Mohamed Ridha Dridi
+            </h1>
+            <p class="hero-tagline">Graphic Designer & Creative Mind</p>
+            <p class="hero-bio">أحول الأفكار المجردة إلى تجارب بصرية تترك أثراً.</p>
+            <div class="social-links">
+                <!-- === ضع رابط انستغرام هنا === -->
+                <a href="https://www.instagram.com/moh1med___ridha/" target="_blank" class="social-link">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zM5.838 12a6.162 6.162 0 1 1 12.324 0 6.162 6.162 0 0 1-12.324 0zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm4.965-10.405a1.44 1.44 0 1 1 2.881.001 1.44 1.44 0 0 1-2.881-.001z"/>
+                    </svg>
+                </a>
+                <!-- يمكنك إضافة المزيد من الروابط هنا -->
+            </div>
+        </div>
+    </main>
+
+    <!-- مشغل الموسيقى -->
+    <audio id="background-music" loop>
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+    <button class="music-btn" id="music-toggle-btn">🎵</button>
+
+    <script>
+        // === THREE.JS 3D BACKGROUND ===
+        let scene, camera, renderer, particles;
+
+        function init3DBackground() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            const colors = [];
+
+            for (let i = 0; i < 3000; i++) {
+                vertices.push(THREE.MathUtils.randFloatSpread(2000));
+                vertices.push(THREE.MathUtils.randFloatSpread(2000));
+                vertices.push(THREE.MathUtils.randFloatSpread(2000));
+
+                const color = new THREE.Color();
+                color.setHSL(Math.random(), 0.7, 0.5);
+                colors.push(color.r, color.g, color.b);
+            }
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({ size: 4, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true });
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            camera.position.z = 5;
+            animate3D();
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            particles.rotation.x += 0.0005;
+            particles.rotation.y += 0.001;
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // === MOUSE INTERACTION FOR 3D ===
+        document.addEventListener('mousemove', (event) => {
+            if (particles) {
+                const mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+                const mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+                particles.rotation.x = mouseY * 0.5;
+                particles.rotation.y = mouseX * 0.5;
+            }
+        });
+
+        // === GSAP ANIMATIONS ===
+        window.addEventListener('load', () => {
+            // تحريك اسمك
+            gsap.to(".hero-title span", {
+                y: 0,
+                duration: 1.2,
+                ease: "power4.out",
+                stagger: 0.05 // كل كلمة تظهر بعد الأخرى بفارق زمني
+            });
+
+            // تحريك العناصر الأخرى
+            const tl = gsap.timeline({ delay: 0.8 });
+            tl.to(".hero-tagline", { opacity: 1, y: 0, duration: 1, ease: "power3.out" })
+              .to(".hero-bio", { opacity: 1, y: 0, duration: 1, ease: "power3.out" }, "-=0.7")
+              .to(".social-links", { opacity: 1, y: 0, duration: 1, ease: "power3.out" }, "-=0.7");
+        });
+
+        // === CUSTOM CURSOR ===
+        const cursor = document.querySelector('.custom-cursor');
+        const hoverElements = document.querySelectorAll('a, button');
+
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+
+        hoverElements.forEach(elem => {
+            elem.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+            elem.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+        });
+
+        // === MUSIC CONTROL ===
+        const music = document.getElementById('background-music');
+        const musicBtn = document.getElementById('music-toggle-btn');
+        let isPlaying = false;
+
+        musicBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                music.pause();
+                musicBtn.textContent = '🎵';
+                musicBtn.classList.remove('playing');
+            } else {
+                music.play().then(e => {
+                    musicBtn.textContent = '⏸️';
+                    musicBtn.classList.add('playing');
+                }).catch(error => console.log("Autoplay prevented."));
+            }
+            isPlaying = !isPlaying;
+        });
+
+        // === INITIALIZE ===
+        init3DBackground();
+
+        // تحضير النصوص للحركة
+        document.querySelectorAll('.hero-title').forEach(title => {
+            title.innerHTML = title.textContent.replace(/\S/g, "<span>$&</span>");
+        });
+
+    </script>
+</body>
+</html>

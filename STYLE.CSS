@@ -1,0 +1,6 @@
+.hero-title {
+    /* ... الأكواد الأخرى ... */
+    /* === الإصلاح هنا: فرض الاتجاه من اليسار لليمين === */
+    direction: ltr;
+    unicode-bidi: bidi-override;
+}
